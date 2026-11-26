@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAR5 密码恢复台</title>
+<link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">RAR<span>5</span></div>
+      <div class="brand-text">
+        <h1>RAR5 密码恢复台</h1>
+        <p>本机 GPU 穷举 · hashcat 内核 · 不联网</p>
+      </div>
+    </div>
+    <div class="env-wrap">
+      <div class="pills" id="envPills">
+        <span class="pill pill-idle">正在探测环境…</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnRefreshEnv" title="重新探测 hashcat / rar2john / GPU">刷新</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- ================= 左侧：配置 ================= -->
+    <section class="col-left">
+
+      <!-- 步骤 1 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step">1</span>
+          <h2>选择加密的压缩包</h2>
+          <span class="badge badge-mode hidden" id="modeBadge">RAR5</span>
+        </div>
+
+        <div class="field">
+          <label>压缩包路径</label>
+          <div class="row">
+            <input class="input" id="rarPath" placeholder="例如 C:\Users\me\Downloads\资料.rar" spellcheck="false" />
+            <button class="btn btn-soft" data-browse="rar">浏览…</button>
+          </div>
+        </div>
+
+        <div class="row row-gap">
+          <button class="btn btn-primary" id="btnExtract">提取哈希</button>
+          <button class="btn btn-ghost" id="btnToggleHash">手动粘贴哈希</button>
+        </div>
+
+        <div class="hash-box hidden" id="hashBox">
+          <textarea class="input mono" id="hashInput" rows="3" spellcheck="false"
+            placeholder="$rar5$16$... 或 $RAR3$*0*..."></textarea>
+          <p class="hint">从 rar2john 的输出里复制哈希部分即可，冒号前的文件名不需要。</p>
+        </div>
+
+        <div class="hash-preview hidden" id="hashPreview">
+          <div class="hash-preview-head">
+            <span class="dot-ok"></span>
+            <span id="hashPreviewText">已就绪</span>
+            <button class="btn btn-tiny" id="btnCopyHash">复制</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤 2 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step">2</span>
+          <h2>选择穷举策略</h2>
+        </div>
+
+        <div class="seg" id="attackSeg">
+          <button class="seg-item active" data-attack="mask">掩码穷举</button>
+          <button class="seg-item" data-attack="dict">字典攻击</button>
+          <button class="seg-item" data-attack="hybrid">字典＋后缀</button>
+        </div>
+
+        <!-- 掩码 -->
+        <div class="panel" data-panel="mask">
+          <div class="field">
+            <label>字符集（每一位可取的字符）</label>
+            <div class="chips" id="charsetChips">
+              <label class="chip"><input type="checkbox" value="?l" checked /><span>小写 a-z</span></label>
+              <label class="chip"><input type="checkbox" value="?u" /><span>大写 A-Z</span></label>
+              <label class="chip"><input type="checkbox" value="?d" checked /><span>数字 0-9</span></label>
+              <label class="chip"><input type="checkbox" value="?s" /><span>符号 !@#$</span></label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>密码长度区间</label>
+            <div class="row">
+              <input class="input num" id="lenMin" type="number" min="1" max="32" value="4" />
+              <span class="dash">→</span>
+              <input class="input num" id="lenMax" type="number" min="1" max="32" value="8" />
+              <span class="unit">位</span>
+            </div>
+          </div>
+
+          <div class="preview-line">
+            实际掩码 <code id="maskPreview">?1?1?1?1</code>
+          </div>
+
+          <div class="keyspace">
+            <div>
+              <span class="k-label">搜索空间</span>
+              <strong id="keyspace">—</strong>
+            </div>
+            <div class="k-est">
+              <span class="k-label">按当前显卡约</span>
+              <strong id="timeEstimate">—</strong>
+            </div>
+          </div>
+
+          <label class="switch">
+            <input type="checkbox" id="useCustomMask" />
+            <span>使用自定义掩码（进阶）</span>
+          </label>
+          <input class="input mono hidden" id="customMask" placeholder="?u?l?l?l?d?d?d?d 或 ?a?a?a?a?a?a" spellcheck="false" />
+        </div>
+
+        <!-- 字典 -->
+        <div class="panel hidden" data-panel="dict">
+          <div class="field">
+            <label>字典文件</label>
+            <div class="row">
+              <input class="input" id="wordlist" placeholder="rockyou.txt 等，一行一个密码" spellcheck="false" />
+              <button class="btn btn-soft" data-browse="wordlist">浏览…</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>规则文件（可选，强烈建议）</label>
+            <div class="row">
+              <input class="input" id="rules" placeholder="best64.rule —— 把字典自动扩展成大小写/数字变体" spellcheck="false" />
+              <button class="btn btn-soft" data-browse="rules">浏览…</button>
+            </div>
+          </div>
+          <p class="hint">规则文件在 hashcat 安装包的 <code>rules\</code> 目录下，<code>best64.rule</code> 是性价比最高的一个。</p>
+        </div>
+
+        <!-- 混合 -->
+        <div class="panel hidden" data-panel="hybrid">
+          <div class="field">
+            <label>字典文件</label>
+            <div class="row">
+              <input class="input" id="wordlist2" placeholder="基础词表" spellcheck="false" />
+              <button class="btn btn-soft" data-browse="wordlist" data-target="wordlist2">浏览…</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>追加在后缀的掩码</label>
+            <input class="input mono" id="hybridMask" value="?d?d?d?d" spellcheck="false" />
+            <p class="hint">例如 <code>?d?d?d?d</code> 会把 <code>company</code> 变成 <code>company0000</code>～<code>company9999</code>。适合“单词＋年份/数字”这类密码。</p>
+          </div>
+        </div>
+
+        <!-- 高级 -->
+        <details class="adv">
+          <summary>高级选项</summary>
+          <div class="adv-body">
+            <div class="field">
+              <label>GPU 负载 <span class="muted" id="wlLabel">-w 2（默认）</span></label>
+              <input type="range" id="workload" min="1" max="4" step="1" value="2" />
+              <div class="scale"><span>1 低</span><span>2</span><span>3</span><span>4 高</span></div>
+            </div>
+            <label class="switch"><input type="checkbox" id="optimized" /><span>启用 -O 优化内核（更快，但限制密码长度上限）</span></label>
+            <label class="switch"><input type="checkbox" id="force" /><span>启用 --force（忽略后端告警，部分老显卡需要）</span></label>
+            <div class="field">
+              <label>hashcat 路径</label>
+              <div class="row">
+                <input class="input" id="hashcatPath" placeholder="自动探测，找不到时手动指定 hashcat.exe" spellcheck="false" />
+                <button class="btn btn-soft" data-browse="hashcat">浏览…</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>rar2john 路径</label>
+              <div class="row">
+                <input class="input" id="rar2johnPath" placeholder="John the Ripper 的 run\rar2john.exe" spellcheck="false" />
+                <button class="btn btn-soft" data-browse="rar2john">浏览…</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= 右侧：运行 ================= -->
+    <section class="col-right">
+
+      <div class="card status-card">
+        <div class="status-head">
+          <div class="status-left">
+            <span class="dot" id="statusDot"></span>
+            <span class="status-text" id="statusText">待启动</span>
+            <span class="muted small" id="deviceText"></span>
+          </div>
+          <div class="status-actions">
+            <button class="btn btn-primary btn-lg" id="btnStart">开始计算</button>
+            <button class="btn btn-danger btn-lg hidden" id="btnStop">停止</button>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <span class="m-label">当前速度</span>
+            <span class="m-value" id="mSpeed">—</span>
+            <span class="m-sub">次/秒</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">已尝试</span>
+            <span class="m-value" id="mTried">—</span>
+            <span class="m-sub" id="mTotal">—</span>
+          </div>
+          <div class="metric">
+            <span class="m-label">预计剩余</span>
+            <span class="m-value" id="mEta">—</span>
+            <span class="m-sub" id="mElapsed">—</span>
+          </div>
+        </div>
+
+        <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+        <div class="bar-foot">
+          <span id="barPct">0%</span>
+          <span id="barNote"></span>
+        </div>
+      </div>
+
+      <div class="card result-card hidden" id="resultCard">
+        <div class="result-head">
+          <span class="tick">✓</span>
+          <div>
+            <h2>密码已恢复</h2>
+            <p class="muted small" id="resultTime"></p>
+          </div>
+        </div>
+        <div class="pwd-box">
+          <code id="pwdText">—</code>
+        </div>
+        <div class="row row-gap">
+          <button class="btn btn-primary" id="btnCopyPwd">复制密码</button>
+          <button class="btn btn-soft" id="btnUnrar">用此密码解压…</button>
+        </div>
+      </div>
+
+      <div class="card log-card">
+        <div class="card-head tight">
+          <h2>运行日志</h2>
+          <div class="log-tools">
+            <label class="mini-switch"><input type="checkbox" id="autoScroll" checked /><span>自动滚动</span></label>
+            <button class="btn btn-tiny" id="btnClearLog">清空</button>
+          </div>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>仅限用于你本人拥有或已获得授权的压缩包。破解他人文件在多数司法辖区属违法行为。</span>
+    <span class="muted">数据不出本机 · 服务仅监听 127.0.0.1</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
