@@ -61,7 +61,7 @@ python app.py --check
 ## 快速开始
 
 ```bash
-git clone <this-repo> rar5-recovery
+git clone https://github.com/your-name/rar5-recovery.git rar5-recovery
 cd rar5-recovery
 python app.py
 ```
