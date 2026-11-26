@@ -81,6 +81,31 @@ Windows 用户可直接双击 `run.bat`。
 
 ---
 
+## 编译成可执行文件
+
+不想装 Python 的话，可以打包成单文件 exe：
+
+```bat
+build.bat
+```
+
+或手动：
+
+```bat
+python -m pip install pyinstaller
+python -m PyInstaller --noconfirm --clean --onefile --name RAR5Recovery ^
+  --add-data "web;web" --hidden-import server.http_api app.py
+```
+
+产物为 `dist\RAR5Recovery.exe`（约 8 MB），双击即用。仓库还内置了 GitHub Actions：打一个 `v*` 标签就会在 Windows runner 上自动跑测试、打包并把 exe 传到 Artifacts。
+
+**完整的依赖清单、打包参数逐项解释、常见报错排查见 [BUILD.md](BUILD.md)。**
+
+> 注意：exe 只是外壳，**仍然需要本机已安装 hashcat 与 rar2john**。这一点无法通过打包解决，原因见 BUILD.md 第一节。
+
+
+---
+
 ## 使用流程
 
 1. **选择压缩包** → 点「提取哈希」。成功后会显示模式徽标（RAR5 / RAR3-hp / RAR3-p）。
@@ -107,16 +132,21 @@ rar5-recovery/
 ├── app.py                 # 入口：参数解析、启动本地服务、打开浏览器
 ├── run.bat / run.sh       # 双击启动
 ├── build.bat              # 可选：用 PyInstaller 打成单文件 exe
+├── BUILD.md               # 编译说明与依赖清单
 ├── server/
 │   ├── env.py             # 探测 hashcat / rar2john / GPU 设备
 │   ├── hashcat.py         # 命令行构建 + 状态输出解析（支持 --status-json）
 │   ├── jobs.py            # 任务生命周期、流式读取、potfile 回读密码
 │   ├── rar.py             # rar2john 提取哈希、命中后解压
 │   └── http_api.py        # 本地 HTTP 服务与 JSON API
-└── web/
-    ├── index.html
-    ├── app.css
-    └── app.js
+├── web/
+│   ├── index.html
+│   ├── app.css
+│   └── app.js
+├── tests/
+│   └── test_parsing.py    # 命令构建与输出解析的单元测试
+└── .github/workflows/
+    └── build.yml          # 打 tag 自动构建 Windows exe
 ```
 
 设计上有两点值得一提：

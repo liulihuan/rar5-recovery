@@ -16,7 +16,7 @@ import threading
 import time
 import webbrowser
 
-from server.env import ENVIRONMENT
+from server.env import ENVIRONMENT, IS_WIN
 from server.http_api import serve
 
 BANNER = r"""
@@ -26,6 +26,19 @@ BANNER = r"""
  |  _ < / ___ \|  _ < ___) |   |  _ <  __/ (_| (_) \ V / | | |_| | | |  __/
  |_| \_/_/   \_\_| \_\____/    |_| \_\___|\___\___/ \_/  |_|\__,_|_|  \___|
 """
+
+
+def _force_utf8_pipes():
+    """输出被重定向到管道/文件时，Windows 会回退到 GBK，导致中文乱码。"""
+    if not IS_WIN:
+        return
+    try:
+        if not sys.stdout.isatty():
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        if not sys.stderr.isatty():
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def find_port(host, start, tries=12):
@@ -71,6 +84,7 @@ def cmd_check():
 
 
 def main():
+    _force_utf8_pipes()
     parser = argparse.ArgumentParser(description="RAR5 本地密码恢复控制台")
     parser.add_argument("--host", default="127.0.0.1", help="监听地址（默认仅本机）")
     parser.add_argument("--port", type=int, default=8765, help="监听端口")

@@ -1,0 +1,45 @@
+name: build
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows 打包
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 运行单元测试
+        run: python -m unittest discover -s tests -v
+
+      - name: 安装 PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: 打包单文件 exe
+        run: >
+          python -m PyInstaller
+          --noconfirm --clean --onefile
+          --name RAR5Recovery
+          --add-data "web;web"
+          --hidden-import server.http_api
+          app.py
+
+      - name: 自检产物
+        run: dist\RAR5Recovery.exe --check
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAR5Recovery-windows-x64
+          path: dist/RAR5Recovery.exe
+          if-no-files-found: error
